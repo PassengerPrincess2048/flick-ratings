@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../content.css">
+<style>body{font-family:Roboto,Arial,sans-serif;padding:20px;margin:0} html[dark] body{background:#0f0f0f;color:#f1f1f1} h1{font-size:20px;margin:0} .player{width:640px;height:200px;background:#000;margin-bottom:12px}</style>
+<script>
+// Stand-in for the extension runtime: fixed ratings, no network.
+history.replaceState(null,'','/watch?v=abc123');
+window.chrome={runtime:{sendMessage:async(m)=>{(window.msgs=window.msgs||[]).push(m);return {title:'Gladiator II',year:'2024',imdbId:'tt9218128',imdb:'6.5',imdbVotes:'250,000',rt:'71%',metacritic:'64'};}}};
+</script></head><body>
+<div class="player"></div>
+<ytd-watch-metadata><div id="title"><h1><yt-formatted-string>Gladiator II | Official Trailer (2024 Movie) - Paul Mescal, Denzel Washington</yt-formatted-string></h1></div><div id="owner">Paramount Pictures</div></ytd-watch-metadata>
+<script src="../common.js"></script><script src="../youtube.js"></script></body></html>

@@ -1,0 +1,125 @@
+/* Badge: a row of neutral chips, each a site mark plus its score.
+   Colour comes from the marks (IMDb label, tomato/splat, Metacritic box). */
+
+.flick-ratings-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-family: "Netflix Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: default;
+}
+
+.flick-ratings-badge a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.flick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 9px 0 5px;
+  border-radius: 6px;
+  color: #f1f1f1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
+}
+
+.flick-ratings-badge a .flick-chip:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.flick-mark {
+  flex: none;
+  display: block;
+}
+
+.flick-imdb-mark {
+  background: #f5c518;
+  color: #000;
+  font: 800 10px Arial, sans-serif;
+  padding: 3px 4px;
+  border-radius: 3px;
+}
+
+/* Missing score: dimmed mark, grey dash. */
+.flick-missing .flick-mark { opacity: 0.45; }
+.flick-missing .flick-value { color: #8a8a8a; }
+
+/* Metacritic: solid box like metacritic.com, dark text on every colour. */
+.flick-mc-chip { padding-right: 3px; }
+.flick-mc-box {
+  min-width: 24px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 12px Arial, sans-serif;
+  color: #262626;
+}
+.flick-mc-good  { background: #66cc80; }
+.flick-mc-mixed { background: #f5c15c; }
+.flick-mc-bad   { background: #ff6874; }
+.flick-mc-none  { background: #4a4a4a; color: #aaa; }
+
+/* Text-only chips: not found, errors, setup. */
+.flick-text { padding: 0 9px; font-weight: 400; }
+.flick-dim { color: #8a8a8a; }
+.flick-setup { border-style: dashed; cursor: pointer; }
+.flick-setup:hover { border-color: rgba(255, 255, 255, 0.5); }
+
+.flick-matched {
+  margin-left: 4px;
+  font-weight: 400;
+  font-size: 12px;
+  color: #8a8a8a;
+}
+
+/* Loading placeholders. */
+.flick-skeleton {
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  animation: flick-pulse 1.2s ease-in-out infinite;
+}
+@keyframes flick-pulse { 50% { opacity: 0.5; } }
+
+/* YouTube: sits under the video title and follows YouTube's light/dark theme. */
+.flick-site-youtube {
+  margin: 8px 0 0;
+  font-family: "Roboto", Arial, sans-serif;
+}
+html:not([dark]) .flick-site-youtube .flick-chip {
+  color: #0f0f0f;
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.14);
+}
+html:not([dark]) .flick-site-youtube a .flick-chip:hover,
+html:not([dark]) .flick-site-youtube .flick-setup:hover { border-color: rgba(0, 0, 0, 0.45); }
+html:not([dark]) .flick-site-youtube .flick-dim,
+html:not([dark]) .flick-site-youtube .flick-missing .flick-value,
+html:not([dark]) .flick-site-youtube .flick-matched { color: #606060; }
+html:not([dark]) .flick-site-youtube .flick-mc-none { background: #d9d9d9; color: #606060; }
+html:not([dark]) .flick-site-youtube .flick-skeleton { background: rgba(0, 0, 0, 0.06); }
+
+/* Prime Video / Apple TV / Disney+: dark pages. */
+.flick-site-primevideo { margin: 8px 0; font-family: "Amazon Ember", Arial, sans-serif; }
+.flick-site-appletv { margin: 0 10px 0 0; font-family: -apple-system, "SF Pro Text", Arial, sans-serif; }
+.flick-site-disneyplus { margin: 8px 0; font-family: Avenir, "Helvetica Neue", Arial, sans-serif; }
+
+/* Rate limited: amber, and clickable when the user could add their own key. */
+.flick-limited { color: #f5c15c; border-color: rgba(245, 193, 92, 0.5); }
+.flick-clickable { cursor: pointer; }
+.flick-clickable:hover { border-color: rgba(245, 193, 92, 0.9); }
+html:not([dark]) .flick-site-youtube .flick-limited { color: #8a5a00; border-color: rgba(138, 90, 0, 0.4); }

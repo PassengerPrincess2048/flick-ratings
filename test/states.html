@@ -1,0 +1,53 @@
+<!doctype html>
+<html dark>
+<head>
+<meta charset="utf-8">
+<!-- Same restriction YouTube uses: fails loudly if badge code ever uses innerHTML strings. -->
+<meta http-equiv="Content-Security-Policy" content="require-trusted-types-for 'script'">
+<title>Flick Ratings — badge states</title>
+<link rel="stylesheet" href="../content.css">
+<style>
+  body { margin: 0; padding: 20px; font-family: Roboto, Arial, sans-serif; }
+  html[dark] body { background: #0f0f0f; color: #f1f1f1; }
+  html:not([dark]) body { background: #fff; color: #0f0f0f; }
+  .row { margin-bottom: 18px; }
+  .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  h1 { font-size: 16px; margin: 0; font-weight: 500; }
+  button { margin-bottom: 16px; }
+</style>
+<script>window.chrome = { runtime: { sendMessage: () => {} } };</script>
+<script src="../common.js"></script>
+</head>
+<body>
+<button id="theme">Toggle light / dark</button>
+<div id="rows"></div>
+<script>
+  const { buildBadge, buildLoadingBadge } = window.FlickRatings;
+  const states = [
+    ["Fresh, green Metacritic", "Dune: Part Two | Official Trailer 3", { title: "Dune: Part Two", year: "2024", imdbId: "tt15239678", imdb: "8.4", imdbVotes: "700,000", rt: "92%", metacritic: "79" }],
+    ["Rotten, yellow Metacritic", "Venom: The Last Dance | Official Trailer", { title: "Venom: The Last Dance", year: "2024", imdbId: "tt16366836", imdb: "6.0", rt: "41%", metacritic: "41" }],
+    ["Rotten, red Metacritic", "Madame Web - Official Trailer", { title: "Madame Web", year: "2024", imdbId: "tt11057302", imdb: "3.8", rt: "11%", metacritic: "26" }],
+    ["New release, partial", "Clashing Through The Snow - Official Trailer | Prime Video", { title: "Clashing Through the Snow", year: "2026", imdbId: "tt39316936", imdb: null, rt: "46%", metacritic: null }],
+    ["Loading", "Wicked: For Good | Official Trailer", "loading"],
+    ["Not found", "Untitled Pixar Project - Teaser", { notFound: true }],
+    ["Setup needed", "Gladiator II | Official Trailer", { error: "NO_KEY" }],
+    ["Rate limited (shared key)", "Anora | Official Trailer", { error: "RATE_LIMITED", ownKey: false }],
+    ["Error", "Nosferatu | Official Trailer", { error: "Invalid API key!" }],
+  ];
+  const rows = document.getElementById("rows");
+  for (const [label, videoTitle, data] of states) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const l = document.createElement("div");
+    l.className = "label";
+    l.textContent = label;
+    const h = document.createElement("h1");
+    h.textContent = videoTitle;
+    const info = { title: videoTitle.split(/\s[|-]\s/)[0] };
+    row.append(l, h, data === "loading" ? buildLoadingBadge(info, "youtube") : buildBadge(info, data, "youtube"));
+    rows.append(row);
+  }
+  document.getElementById("theme").onclick = () => document.documentElement.toggleAttribute("dark");
+</script>
+</body>
+</html>
