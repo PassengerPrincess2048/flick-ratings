@@ -1,0 +1,64 @@
+# Chrome Web Store listing
+
+Copy-paste text for the Chrome Web Store developer dashboard.
+
+## Store listing tab
+
+**Name:** Flick Ratings
+
+**Summary** (max 132 characters):
+> IMDb, Rotten Tomatoes and Metacritic ratings on Netflix, Prime Video, Disney+, Apple TV and YouTube trailers.
+
+**Category:** Entertainment
+
+**Language:** English
+
+**Description:**
+
+> Stop opening a new tab to check if something's worth watching.
+>
+> Flick Ratings shows IMDb, Rotten Tomatoes and Metacritic scores right on the page as you browse:
+>
+> • Netflix: on a title's detail view
+> • Prime Video: on a title's page
+> • Apple TV: on movie and show pages
+> • Disney+: on movie and series pages
+> • YouTube: under trailers, teasers and movie clips
+>
+> At a glance:
+> • IMDb user rating out of 10, linking to the IMDb page
+> • Rotten Tomatoes critics score, with a fresh tomato or rotten splat
+> • Metacritic score in a green, yellow or red box
+>
+> Smart matching reads the title and year from the page and picks the closest match, so remakes and sequels don't get mixed up. New releases that don't have scores yet show a dash and are re-checked daily.
+>
+> Works out of the box. No account, no tracking, no ads. Open source: https://github.com/PassengerPrincess2048/flick-ratings
+>
+> Ratings data from the OMDb API. Not affiliated with or endorsed by IMDb, Rotten Tomatoes, Metacritic, Netflix, Amazon, Disney, Apple or YouTube.
+
+**Icon:** `icons/icon128.png`
+
+**Screenshots:** 1280×800 (or 640×400), 1 to 5. Take them on real pages (e.g. a Netflix detail view, a Prime Video page, a YouTube trailer). Chrome's DevTools device toolbar can set the window to exactly 1280×800.
+
+## Privacy practices tab
+
+**Single purpose:**
+> Shows movie and TV ratings (IMDb, Rotten Tomatoes, Metacritic) on supported streaming and video sites.
+
+**Permission justifications:**
+- `storage`: Caches rating results so the same title isn't looked up repeatedly, and stores the user's optional OMDb API key.
+- Host permissions for netflix.com, primevideo.com, amazon.com/.ca/.co.uk (`/gp/video` only), disneyplus.com, tv.apple.com, youtube.com: Needed to read the title being viewed and show the ratings badge on those pages.
+- Host permission for omdbapi.com: Needed to look up ratings.
+
+**Remote code:** No, I am not using remote code.
+
+**Data usage:** Check "Website content" only (the title and year of what's on screen, sent to OMDb for the lookup). Then certify:
+- I do not sell or transfer user data to third parties, outside of the approved use cases
+- I do not use or transfer user data for purposes unrelated to my item's single purpose
+- I do not use or transfer user data to determine creditworthiness or for lending purposes
+
+**Privacy policy URL:** https://github.com/PassengerPrincess2048/flick-ratings/blob/main/PRIVACY.md
+
+## Distribution tab
+
+**Visibility:** choose **Unlisted** to share with friends by link first (it won't appear in search). Switch to Public whenever you're ready.
