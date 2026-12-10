@@ -123,3 +123,13 @@ html:not([dark]) .flick-site-youtube .flick-skeleton { background: rgba(0, 0, 0,
 .flick-clickable { cursor: pointer; }
 .flick-clickable:hover { border-color: rgba(245, 193, 92, 0.9); }
 html:not([dark]) .flick-site-youtube .flick-limited { color: #8a5a00; border-color: rgba(138, 90, 0, 0.4); }
+
+/* Netflix hover preview card: smaller chips to fit the narrow card. */
+.flick-compact { gap: 4px; margin: 0 0 8px; font-size: 11px; }
+.flick-compact .flick-chip { height: 21px; gap: 4px; padding: 0 6px 0 4px; border-radius: 5px; }
+.flick-compact .flick-mc-chip { padding-right: 2px; }
+.flick-compact .flick-mark { transform: scale(0.85); }
+.flick-compact .flick-imdb-mark { font-size: 9px; padding: 2px 3px; transform: none; }
+.flick-compact .flick-mc-box { min-width: 20px; height: 16px; }
+.flick-compact .flick-skeleton { height: 21px; }
+.flick-compact.flick-loading .flick-skeleton { width: 50px !important; }
