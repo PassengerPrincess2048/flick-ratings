@@ -24,7 +24,7 @@ Each chip is a site mark plus its score. The marks are simple stand-ins drawn fo
 - **Rotten Tomatoes**: red tomato when 60%+ of critics are positive (Fresh), green splat below 60% (Rotten). Opens a Rotten Tomatoes search.
 - **Metacritic**: "m" mark and the score in a box coloured like metacritic.com: green 61–100, yellow 40–60, red 0–39. Opens a Metacritic search.
 
-Other states: grey placeholders while loading, a dimmed mark with `–` when a score isn't available yet (common for new releases; re-checked daily), "No ratings found" when nothing matches closely enough, and an amber "Daily ratings limit reached" when the shared key is used up.
+Other states: grey placeholders while loading, a dimmed mark with `–` when a score isn't available yet (common for new releases; re-checked daily), "No ratings found" when nothing matches closely enough, and an amber "Daily ratings limit reached" when the shared ratings service is out of lookups for now.
 
 ## How it finds the right title
 
@@ -32,9 +32,7 @@ Each site script reads the title, year and type (movie or series) from the page.
 
 ## Ratings data and API key
 
-Ratings come from the [OMDb API](https://www.omdbapi.com). The published extension includes a shared OMDb key, so it works without setup. That key has a daily request limit shared by everyone; results are cached for a week to stretch it. Anyone can add their own free key in the extension's settings to skip the shared limit.
-
-The shared key is kept in `config.js`, which is **not** in this repo. To build from source, copy `config.example.js` to `config.js` and add your own key.
+Ratings come from the [OMDb API](https://www.omdbapi.com), through a small Cloudflare Worker ([`worker/`](worker/)) that holds the shared OMDb key, so **no key ships in the extension**. The worker caches results for everyone and rate-limits each install, which keeps the shared daily quota from running out. Anyone can add their own free OMDb key in the extension's settings to skip the shared service; the extension then calls OMDb directly with the same matching code.
 
 ## Install
 
@@ -43,7 +41,7 @@ The shared key is kept in `config.js`, which is **not** in this repo. To build f
 
 ## Privacy
 
-Only the title, year and type of what you're viewing are sent to OMDb. No accounts, analytics or tracking. See [PRIVACY.md](PRIVACY.md).
+Only the title, year and type of what you're viewing are sent, to the Flick Ratings API and OMDb. No accounts, analytics or tracking. See [PRIVACY.md](PRIVACY.md).
 
 ## Contributing
 

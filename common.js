@@ -133,10 +133,10 @@
       return badge;
     }
     if (data.error === "RATE_LIMITED") {
-      const c = textChip("Daily ratings limit reached · try again later", "flick-limited");
+      const c = textChip("Daily ratings limit reached · Try again later", "flick-limited");
       c.title = data.ownKey
         ? "Your OMDb key has used up today's lookups. Ratings you've already seen still show."
-        : "Everyone using Flick Ratings shares one free OMDb key, and it's used up for today. Click to add your own free key and skip the shared limit.";
+        : "The shared ratings service is busy or has used up its lookups for now. Ratings you've already seen still show. Click to add your own free OMDb key and skip the shared limit.";
       if (!data.ownKey) {
         c.classList.add("flick-clickable");
         c.addEventListener("click", (e) => {
@@ -148,7 +148,12 @@
       return badge;
     }
     if (data.error) {
-      badge.append(textChip(`Ratings unavailable: ${data.error}`, "flick-dim"));
+      const messages = {
+        INVALID_KEY: "Your OMDb key isn't working · Check settings",
+        SERVICE_DOWN: "Ratings service unavailable · Try again later",
+        OFFLINE: "Can't reach the ratings service",
+      };
+      badge.append(textChip(messages[data.error] || `Ratings unavailable: ${data.error}`, "flick-dim"));
       return badge;
     }
     if (data.notFound) {

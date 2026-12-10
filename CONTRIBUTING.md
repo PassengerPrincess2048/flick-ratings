@@ -5,7 +5,7 @@ Thanks for helping! Bug reports with the page URL and what you expected are just
 ## Setup
 
 1. Clone the repo.
-2. `cp config.example.js config.js` and put your free OMDb key in it (get one at https://www.omdbapi.com/apikey.aspx). `config.js` is git-ignored — never commit a key.
+2. Get a free OMDb key at https://www.omdbapi.com/apikey.aspx. Either paste it into the extension's settings after loading it, or deploy your own worker (see [worker/README.md](worker/README.md)) and set `API_URL` in `background.js`. Never commit a key.
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the repo folder.
 4. After editing, click the extension's reload icon and refresh the site.
 
@@ -14,6 +14,8 @@ Thanks for helping! Bug reports with the page URL and what you expected are just
 ```bash
 node test/parse-trailer-title.test.js   # YouTube trailer/clip title parsing
 node test/matching.test.js              # fuzzy title matching
+node test/background.test.js            # source choice, caching, rate-limit back-off
+node worker/test.mjs                    # the Cloudflare Worker, with a fake OMDb
 ```
 
 `test/states.html` shows every badge state (light and dark) — serve the folder (`python3 -m http.server`) and open it.
@@ -24,8 +26,10 @@ node test/matching.test.js              # fuzzy title matching
 | --- | --- |
 | `common.js` | Badge UI, loading state, and `runSite()` which handles lookups, caching and page changes for every site. |
 | `netflix.js`, `primevideo.js`, `disneyplus.js`, `appletv.js`, `youtube.js` | One per site: find the title, year and type on the page, and where to put the badge. |
-| `background.js` | OMDb lookups, caching, rate-limit handling. |
+| `background.js` | Picks the source (worker or the user's own key), caches results, handles rate limits. |
+| `lookup.js` | OMDb lookup strategy, shared by the extension and the worker. |
 | `matching.js` | Fuzzy title matching used to pick the right OMDb result. |
+| `worker/` | Cloudflare Worker that holds the shared OMDb key. |
 
 ## Fixing a site that broke, or adding one
 

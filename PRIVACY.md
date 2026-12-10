@@ -10,9 +10,11 @@ On supported sites (Netflix, Prime Video, Disney+, Apple TV and YouTube), the ex
 
 ## What is sent, and where
 
-To look up ratings, the title, year and type are sent to the OMDb API (omdbapi.com), together with an API key. Nothing else is sent: no account details, viewing history, browsing history or personal information.
+To look up ratings, the title, year and type are sent to the Flick Ratings API, a small service run on Cloudflare Workers, which looks them up on the OMDb API (omdbapi.com). Requests also carry a random ID created when the extension is installed; it's used only to apply fair rate limits and isn't linked to you. Nothing else is sent: no account details, viewing history, browsing history or personal information.
 
-OMDb's handling of requests is covered by its own policies.
+The Flick Ratings API keeps no logs or database of requests. It caches rating results per title (not per person) to avoid repeat lookups. Cloudflare and OMDb handle requests under their own policies.
+
+If you add your own OMDb key in settings, lookups go straight from your browser to OMDb instead, and the Flick Ratings API isn't used.
 
 ## What is stored
 
@@ -23,7 +25,7 @@ You can clear the cache from the extension's settings, or remove everything by u
 
 ## What is not done
 
-The extension has no analytics, no tracking, no ads, and no servers of its own. No data is sold or shared with anyone other than the OMDb lookups described above.
+The extension has no analytics, no tracking and no ads. No data is sold or shared with anyone other than the OMDb lookups described above.
 
 ## Contact
 

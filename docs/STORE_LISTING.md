@@ -48,11 +48,12 @@ Copy-paste text for the Chrome Web Store developer dashboard.
 **Permission justifications:**
 - `storage`: Caches rating results so the same title isn't looked up repeatedly, and stores the user's optional OMDb API key.
 - Host permissions for netflix.com, primevideo.com, amazon.com/.ca/.co.uk (`/gp/video` only), disneyplus.com, tv.apple.com, youtube.com: Needed to read the title being viewed and show the ratings badge on those pages.
-- Host permission for omdbapi.com: Needed to look up ratings.
+- Host permission for the Flick Ratings API (workers.dev): Needed to look up ratings.
+- Host permission for omdbapi.com: Used only when the user adds their own OMDb key in settings, to look up ratings directly.
 
 **Remote code:** No, I am not using remote code.
 
-**Data usage:** Check "Website content" only (the title and year of what's on screen, sent to OMDb for the lookup). Then certify:
+**Data usage:** Check "Website content" only (the title and year of what's on screen, sent to the Flick Ratings API / OMDb for the lookup). Then certify:
 - I do not sell or transfer user data to third parties, outside of the approved use cases
 - I do not use or transfer user data for purposes unrelated to my item's single purpose
 - I do not use or transfer user data to determine creditworthiness or for lending purposes

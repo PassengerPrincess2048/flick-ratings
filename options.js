@@ -10,12 +10,12 @@ chrome.storage.sync.get("omdbKey").then(({ omdbKey }) => {
   if (omdbKey) keyInput.value = omdbKey;
 });
 
-// Without a bundled key (e.g. built from source without config.js), your
+// Without the shared service (e.g. a fork that hasn't set API_URL), your
 // own key is required.
 chrome.runtime.sendMessage({ type: "keyStatus" }).then((s) => {
-  if (s && !s.hasBundledKey) {
+  if (s && !s.hasSharedService) {
     document.getElementById("intro").textContent =
-      "Ratings come from OMDb. This copy of Flick Ratings has no shared key, so add your own free key to see ratings.";
+      "Ratings come from OMDb. This copy of Flick Ratings isn't connected to the shared ratings service, so add your own free key to see ratings.";
     document.getElementById("remove").hidden = true;
   }
 });
@@ -27,14 +27,15 @@ document.getElementById("save").addEventListener("click", async () => {
   const res = await chrome.runtime.sendMessage({ type: "testKey", key });
   if (!res?.ok) return show(`Key didn't work: ${res?.error || "unknown error"}`, "err");
   await chrome.storage.sync.set({ omdbKey: key });
-  await chrome.storage.local.remove(["rateLimitedUntil", "rateLimitedKey"]);
+  await chrome.storage.local.remove(["rateLimitedUntil", "rateLimitedSource"]);
   show("Saved. Reload the page you're watching on to see ratings.", "ok");
 });
 
 document.getElementById("remove").addEventListener("click", async () => {
   await chrome.storage.sync.remove("omdbKey");
   keyInput.value = "";
-  show("Using the shared key.", "ok");
+  await chrome.storage.local.remove(["rateLimitedUntil", "rateLimitedSource"]);
+  show("Using the shared ratings service.", "ok");
 });
 
 document.getElementById("clear").addEventListener("click", async () => {

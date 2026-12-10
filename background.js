@@ -1,28 +1,29 @@
-// Service worker: looks up ratings on OMDb and caches them.
+// Service worker: gets ratings and caches them.
+//
+// Where ratings come from:
+//   - Normally: the Flick Ratings API (a Cloudflare Worker, see worker/),
+//     which holds the shared OMDb key. No key ships in the extension.
+//   - If the user adds their own OMDb key in settings: straight from OMDb,
+//     using the same matching code (lookup.js) the worker uses.
 
-// The bundled OMDb key lives in config.js, which is git-ignored so the key
-// isn't published in the open-source repo. It IS readable inside the
-// installed extension, as with any key shipped in client code. Users can
-// set their own key in settings, which takes priority.
-try {
-  importScripts("config.js");
-} catch {
-  // No config.js (e.g. a fresh clone): users must add their own key.
-}
-const BUNDLED_KEY = (self.FLICK_CONFIG && self.FLICK_CONFIG.omdbKey) || "";
+// The Cloudflare Worker URL. Not a secret. If you fork this project, deploy
+// your own worker and put its URL here and in manifest.json host_permissions.
+const API_URL = "";
 
-importScripts("matching.js");
-const { titleSimilarity, yearDistance, pickBest, MIN_TITLE_SIMILARITY } = self.FlickMatching;
+importScripts("matching.js", "lookup.js");
+const { lookupRatings, omdbFetcher, ttlSeconds } = self.FlickLookup;
 
-const HIT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-const MISS_TTL_MS = 24 * 60 * 60 * 1000; // 1 day — retry partial / not-found titles daily
-const RATE_LIMIT_BACKOFF_MS = 60 * 60 * 1000; // after a "limit reached", wait an hour before trying again
+const BACKOFF_MS = {
+  install: 60 * 1000, // this install hit the worker's per-minute limit
+  shared: 60 * 60 * 1000, // the shared OMDb quota is used up for now
+  own: 60 * 60 * 1000, // the user's own OMDb key is used up for now
+};
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== "install") return;
-  if (!(await getKey())) chrome.runtime.openOptionsPage();
+  if (!(await getSource())) chrome.runtime.openOptionsPage();
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -37,23 +38,52 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true; // keep the channel open for the async response
   }
   if (msg?.type === "testKey") {
-    omdbFetch({ i: "tt0111161" }, msg.key)
+    omdbFetcher(msg.key)({ i: "tt0111161" })
       .then((data) => sendResponse({ ok: data.Response === "True", error: data.Error }))
       .catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
     return true;
   }
   if (msg?.type === "keyStatus") {
     chrome.storage.sync.get("omdbKey").then(({ omdbKey }) =>
-      sendResponse({ hasOwnKey: !!omdbKey, hasBundledKey: !!BUNDLED_KEY }),
+      sendResponse({ hasOwnKey: !!omdbKey, hasSharedService: !!API_URL }),
     );
     return true;
   }
 });
 
-// The user's own key wins; otherwise the shared bundled key.
-async function getKey() {
+// The user's own key wins; otherwise the shared API.
+async function getSource() {
   const { omdbKey } = await chrome.storage.sync.get("omdbKey");
-  return { key: omdbKey || BUNDLED_KEY, own: !!omdbKey };
+  if (omdbKey) return { type: "own", key: omdbKey, id: `own:${omdbKey}` };
+  if (API_URL) return { type: "api", id: "api" };
+  return null;
+}
+
+// A random ID per install, so the worker can rate-limit fairly per user
+// without knowing who anyone is.
+async function installId() {
+  const { installId } = await chrome.storage.local.get("installId");
+  if (installId) return installId;
+  const id = crypto.randomUUID();
+  await chrome.storage.local.set({ installId: id });
+  return id;
+}
+
+async function fromApi({ title, year, kind }) {
+  const url = new URL("/ratings", API_URL);
+  url.searchParams.set("title", title);
+  if (year) url.searchParams.set("year", year);
+  if (kind) url.searchParams.set("kind", kind);
+  let r;
+  try {
+    r = await fetch(url.toString(), { headers: { "X-Flick-Install": await installId() } });
+  } catch {
+    return { error: "OFFLINE" };
+  }
+  const body = await r.json().catch(() => ({}));
+  if (r.status === 429) return { error: "RATE_LIMITED", scope: body.scope === "install" ? "install" : "shared" };
+  if (!r.ok) return { error: "SERVICE_DOWN" };
+  return body;
 }
 
 async function getRatings(title, year, kind) {
@@ -63,114 +93,31 @@ async function getRatings(title, year, kind) {
   // change are fetched again.
   const cacheKey = `r2:${title.toLowerCase()}|${year || ""}|${kind || ""}`;
   const cached = (await chrome.storage.local.get(cacheKey))[cacheKey];
-  if (cached && Date.now() - cached.at < ttl(cached.data)) {
+  if (cached && Date.now() - cached.at < ttlSeconds(cached.data) * 1000) {
     return cached.data;
   }
 
-  const { key, own } = await getKey();
-  if (!key) return { error: "NO_KEY" };
+  const source = await getSource();
+  if (!source) return { error: "NO_KEY" };
+  const ownKey = source.type === "own";
 
-  // While rate-limited, don't hit OMDb at all. Serve a stale cached result
-  // if there is one; otherwise tell the page.
-  const { rateLimitedUntil = 0, rateLimitedKey } = await chrome.storage.local.get(["rateLimitedUntil", "rateLimitedKey"]);
-  if (Date.now() < rateLimitedUntil && rateLimitedKey === key) {
-    return cached ? cached.data : { error: "RATE_LIMITED", ownKey: own };
+  // While rate-limited, don't send requests at all. Serve a stale cached
+  // result if there is one; otherwise tell the page.
+  const { rateLimitedUntil = 0, rateLimitedSource } = await chrome.storage.local.get(["rateLimitedUntil", "rateLimitedSource"]);
+  if (Date.now() < rateLimitedUntil && rateLimitedSource === source.id) {
+    return cached ? cached.data : { error: "RATE_LIMITED", ownKey };
   }
 
-  const data = await lookup(title, year, kind, key);
-  if (data.error === "RATE_LIMITED") {
-    await chrome.storage.local.set({ rateLimitedUntil: Date.now() + RATE_LIMIT_BACKOFF_MS, rateLimitedKey: key });
-    return cached ? cached.data : { ...data, ownKey: own };
-  }
-  if (!data.error) await chrome.storage.local.set({ [cacheKey]: { at: Date.now(), data } });
-  return data;
-}
-
-// Complete results keep for a week. Anything missing a score (new
-// releases OMDb hasn't filled in yet) or not found is retried daily.
-function ttl(data) {
-  const complete = data.imdb && data.rt && data.metacritic;
-  return complete ? HIT_TTL_MS : MISS_TTL_MS;
-}
-
-// OMDb reports problems in the JSON body ("Request limit reached!",
-// "Invalid API key!"). Turn the ones that should stop the lookup into errors.
-function fatalError(res) {
-  if (!res.Error) return null;
-  if (/limit/i.test(res.Error)) return { error: "RATE_LIMITED" };
-  if (/api key/i.test(res.Error)) return { error: res.Error };
-  return null;
-}
-
-// Try the most specific query first, then loosen it. Netflix shows the
-// latest season's year for series, which often isn't OMDb's start year.
-async function lookup(title, year, kind, key) {
   const query = { title, year, kind };
+  const data = ownKey ? await lookupRatings(query, omdbFetcher(source.key)) : await fromApi(query);
 
-  // OMDb's exact-title lookup (t=) sometimes answers with a different film
-  // that shares words, or a same-name remake from another decade. Only
-  // trust it when the title is close and the year roughly fits.
-  const trustworthy = (res) => {
-    if (titleSimilarity(title, res.Title) < MIN_TITLE_SIMILARITY) return false;
-    const d = yearDistance(year, res.Year);
-    return d === null || d <= 3;
-  };
-
-  const attempts = [];
-  if (year) attempts.push({ t: title, y: year, type: kind });
-  attempts.push({ t: title, type: kind });
-  if (kind) attempts.push({ t: title });
-
-  for (const params of attempts) {
-    const res = await omdbFetch(params, key);
-    if (res.Response === "True" && trustworthy(res)) return parse(res);
-    const fatal = fatalError(res);
-    if (fatal) return fatal;
+  if (data.error === "RATE_LIMITED") {
+    const backoff = ownKey ? BACKOFF_MS.own : BACKOFF_MS[data.scope] || BACKOFF_MS.shared;
+    await chrome.storage.local.set({ rateLimitedUntil: Date.now() + backoff, rateLimitedSource: source.id });
+    return cached ? cached.data : { error: "RATE_LIMITED", ownKey };
   }
+  if (data.error) return cached ? cached.data : data;
 
-  // Fall back to a search and fuzzy-pick the closest result by title,
-  // year and type. Catches near matches ("Mission: Impossible – Dead
-  // Reckoning" vs OMDb's "... Part One", "&" vs "and", accents), and
-  // returns "not found" rather than a wrong title when nothing is close.
-  const searches = kind ? [{ s: title, type: kind }, { s: title }] : [{ s: title }];
-  for (const params of searches) {
-    const search = await omdbFetch(params, key);
-    const fatal = fatalError(search);
-    if (fatal) return fatal;
-    const best = search.Response === "True" ? pickBest(query, search.Search) : null;
-    if (!best) continue;
-    const res = await omdbFetch({ i: best.imdbID }, key);
-    if (res.Response === "True") return parse(res);
-    const fatal2 = fatalError(res);
-    if (fatal2) return fatal2;
-  }
-  return { notFound: true };
-}
-
-async function omdbFetch(params, key) {
-  const url = new URL("https://www.omdbapi.com/");
-  url.searchParams.set("apikey", key);
-  for (const [k, v] of Object.entries(params)) if (v) url.searchParams.set(k, v);
-  const r = await fetch(url);
-  // OMDb answers both "limit reached" and "invalid key" with 401 plus a
-  // JSON body that says which, so read the body either way.
-  try {
-    return await r.json();
-  } catch {
-    return { Response: "False", Error: r.status === 401 ? "Invalid API key!" : `OMDb error ${r.status}` };
-  }
-}
-
-function parse(res) {
-  const find = (source) => res.Ratings?.find((r) => r.Source === source)?.Value;
-  const imdb = res.imdbRating && res.imdbRating !== "N/A" ? res.imdbRating : null;
-  return {
-    title: res.Title,
-    year: res.Year,
-    imdbId: res.imdbID,
-    imdb, // "7.8"
-    imdbVotes: res.imdbVotes !== "N/A" ? res.imdbVotes : null,
-    rt: find("Rotten Tomatoes") || null, // "92%"
-    metacritic: find("Metacritic")?.split("/")[0] || null, // "74"
-  };
+  await chrome.storage.local.set({ [cacheKey]: { at: Date.now(), data } });
+  return data;
 }

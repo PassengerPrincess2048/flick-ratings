@@ -1,0 +1,17 @@
+# Cloudflare Worker that proxies OMDb for the Flick Ratings extension.
+# Deploy: see worker/README.md
+name = "flick-ratings"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Per-install rate limit: 40 uncached lookups per minute.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 40
+  period = 60
+
+# Optional: lock the API to the published extension once its ID is known.
+# [vars]
+# ALLOWED_ORIGINS = "chrome-extension://<your-extension-id>"
