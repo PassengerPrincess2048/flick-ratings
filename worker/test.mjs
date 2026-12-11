@@ -5,7 +5,7 @@ import worker from "./src/index.js";
 
 const SECRET = "test-secret-key-123";
 
-function makeEnv({ limiterAllows = true, omdb }) {
+function makeEnv({ limiterAllows = true, ipLimiterAllows = true, omdb }) {
   const store = new Map();
   const cache = {
     async match(req) {
@@ -17,6 +17,7 @@ function makeEnv({ limiterAllows = true, omdb }) {
     },
   };
   const calls = [];
+  const limits = [];
   globalThis.fetch = async (url) => {
     const u = new URL(url);
     calls.push(Object.fromEntries(u.searchParams));
@@ -26,9 +27,11 @@ function makeEnv({ limiterAllows = true, omdb }) {
     env: {
       OMDB_KEY: SECRET,
       TEST_CACHE: cache,
-      LIMITER: { limit: async () => ({ success: limiterAllows }) },
+      LIMITER: { limit: async ({ key }) => (limits.push(key), { success: limiterAllows }) },
+      IP_LIMITER: { limit: async ({ key }) => (limits.push(key), { success: ipLimiterAllows }) },
     },
     calls,
+    limits,
   };
 }
 
@@ -101,6 +104,28 @@ await check("per-install rate limit → 429 install", async () => {
   assert.strictEqual(r.status, 429);
   assert.deepStrictEqual(r.body, { error: "RATE_LIMITED", scope: "install" });
   assert.strictEqual(calls.length, 0);
+});
+
+await check("per-IP rate limit → 429 ip, even with a fresh install ID", async () => {
+  const { env, calls } = makeEnv({ ipLimiterAllows: false, omdb: () => DUNE });
+  const r = await call(env, "title=Dune", { "X-Flick-Install": "fedcba9876543210fedc", "CF-Connecting-IP": "203.0.113.7" });
+  assert.strictEqual(r.status, 429);
+  assert.deepStrictEqual(r.body, { error: "RATE_LIMITED", scope: "ip" });
+  assert.strictEqual(calls.length, 0);
+});
+
+await check("both limits are checked: by IP and by install", async () => {
+  const { env, limits } = makeEnv({ omdb: () => DUNE });
+  await call(env, "title=Dune", { "X-Flick-Install": "0123456789abcdef0123", "CF-Connecting-IP": "203.0.113.7" });
+  assert.deepStrictEqual(limits, ["ip:203.0.113.7", "install:0123456789abcdef0123"]);
+});
+
+await check("cache hits skip both limits", async () => {
+  const { env, limits } = makeEnv({ omdb: () => DUNE });
+  await call(env, "title=Dune");
+  const before = limits.length;
+  await call(env, "title=Dune");
+  assert.strictEqual(limits.length, before);
 });
 
 await check("OMDb limit → 429 shared, then backs off without calling OMDb", async () => {

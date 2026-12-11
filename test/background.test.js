@@ -111,6 +111,14 @@ async function check(name, fn) {
     assert.strictEqual(requests.length, 1, "no request during back-off");
   });
 
+  await check("worker per-IP 429 → short back-off, retried after a minute", async () => {
+    const { ask, requests, local } = load({ net: () => ({ status: 429, body: { error: "RATE_LIMITED", scope: "ip" } }) });
+    same(await ask("Dune"), { error: "RATE_LIMITED", ownKey: false });
+    const wait = local.rateLimitedUntil - Date.now();
+    assert.ok(wait > 0 && wait <= 60 * 1000, `back-off should be about a minute, was ${wait}ms`);
+    assert.strictEqual(requests.length, 1);
+  });
+
   await check("worker down → SERVICE_DOWN", async () => {
     const { ask } = load({ net: () => ({ status: 502, body: { error: "SERVER_ERROR" } }) });
     same(await ask("Dune"), { error: "SERVICE_DOWN" });

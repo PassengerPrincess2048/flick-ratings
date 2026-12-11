@@ -32,7 +32,7 @@ Each site script reads the title, year and type (movie or series) from the page.
 
 ## Ratings data and API key
 
-Ratings come from the [OMDb API](https://www.omdbapi.com), through a small Cloudflare Worker ([`worker/`](worker/)) that holds the shared OMDb key, so **no key ships in the extension**. The worker caches results for everyone and rate-limits each install, which keeps the shared daily quota from running out. Anyone can add their own free OMDb key in the extension's settings to skip the shared service; the extension then calls OMDb directly with the same matching code.
+Ratings come from the [OMDb API](https://www.omdbapi.com), through a small Cloudflare Worker ([`worker/`](worker/)) that holds the shared OMDb key, so **no key ships in the extension**. The worker caches results for everyone and rate-limits each install and each IP address, which keeps the shared daily quota from running out. Anyone can add their own free OMDb key in the extension's settings to skip the shared service; the extension then calls OMDb directly with the same matching code.
 
 ## Install
 

@@ -5,7 +5,7 @@ A small Cloudflare Worker that holds the shared OMDb key, so the key never ships
 - `GET /ratings?title=…&year=…&kind=series|movie` → the rating JSON the extension shows
 - `GET /health` → `{ "ok": true }`
 
-It uses the same lookup and fuzzy-matching code as the extension (`../lookup.js`, `../matching.js`), caches results at Cloudflare's edge (7 days, or 1 day for incomplete results), rate-limits each install to 40 uncached lookups a minute, and backs off for an hour when OMDb's daily limit is reached.
+It uses the same lookup and fuzzy-matching code as the extension (`../lookup.js`, `../matching.js`), caches results at Cloudflare's edge (7 days, or 1 day for incomplete results), rate-limits each install to 40 and each IP address to 60 uncached lookups a minute (the IP limit stops scripts dodging the install limit with made-up IDs), and backs off for an hour when OMDb's daily limit is reached.
 
 ## Where the key lives
 

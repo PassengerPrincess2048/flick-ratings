@@ -12,6 +12,16 @@ namespace_id = "1001"
   limit = 40
   period = 60
 
+# Per-IP rate limit: 60 uncached lookups per minute, whatever install ID is
+# sent, so a script can't dodge the per-install limit by inventing new IDs.
+# Higher than the per-install limit because a household shares one IP.
+[[ratelimits]]
+name = "IP_LIMITER"
+namespace_id = "1002"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
 # Optional: lock the API to the published extension once its ID is known.
 # [vars]
 # ALLOWED_ORIGINS = "chrome-extension://<your-extension-id>"

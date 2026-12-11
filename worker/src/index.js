@@ -8,7 +8,8 @@
 //   - The OMDb key is a Worker secret (OMDB_KEY), never sent to clients.
 //   - Results are cached at Cloudflare's edge (7 days, 1 day if incomplete),
 //     so a popular title costs one OMDb request, not one per user.
-//   - Each install (X-Flick-Install header, else IP) is rate limited.
+//   - Each install (X-Flick-Install header, else IP) is rate limited, and so
+//     is each IP address, so inventing new install IDs doesn't get around it.
 //   - When OMDb says the shared daily limit is used up, the worker stops
 //     calling it for an hour and answers RATE_LIMITED.
 
@@ -78,7 +79,13 @@ export default {
     const hit = await cache.match(key);
     if (hit) return json(await hit.json(), 200, { "x-flick-cache": "hit" });
 
-    // 2. Per-install rate limit (Cloudflare rate limiting binding).
+    // 2. Rate limits (Cloudflare rate limiting bindings): per IP address,
+    //    then per install.
+    if (env.IP_LIMITER) {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.IP_LIMITER.limit({ key: `ip:${ip}` });
+      if (!success) return json({ error: "RATE_LIMITED", scope: "ip" }, 429);
+    }
     if (env.LIMITER) {
       const { success } = await env.LIMITER.limit({ key: clientId(request) });
       if (!success) return json({ error: "RATE_LIMITED", scope: "install" }, 429);

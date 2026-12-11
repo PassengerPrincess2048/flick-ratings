@@ -10,7 +10,7 @@ On supported sites (Netflix, Prime Video, Disney+, Apple TV and YouTube), the ex
 
 ## What is sent, and where
 
-To look up ratings, the title, year and type are sent to the Flick Ratings API, a small service run on Cloudflare Workers, which looks them up on the OMDb API (omdbapi.com). Requests also carry a random ID created when the extension is installed; it's used only to apply fair rate limits and isn't linked to you. Nothing else is sent: no account details, viewing history, browsing history or personal information.
+To look up ratings, the title, year and type are sent to the Flick Ratings API, a small service run on Cloudflare Workers, which looks them up on the OMDb API (omdbapi.com). Requests also carry a random ID created when the extension is installed; it's used only to apply fair rate limits and isn't linked to you. Your IP address, which any web request reveals, is likewise used only for rate limiting and isn't stored. Nothing else is sent: no account details, viewing history, browsing history or personal information.
 
 The Flick Ratings API keeps no logs or database of requests. It caches rating results per title (not per person) to avoid repeat lookups. Cloudflare and OMDb handle requests under their own policies.
 

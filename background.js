@@ -14,7 +14,7 @@ importScripts("matching.js", "lookup.js");
 const { lookupRatings, omdbFetcher, ttlSeconds } = self.FlickLookup;
 
 const BACKOFF_MS = {
-  install: 60 * 1000, // this install hit the worker's per-minute limit
+  install: 60 * 1000, // this install (or its IP) hit a per-minute limit
   shared: 60 * 60 * 1000, // the shared OMDb quota is used up for now
   own: 60 * 60 * 1000, // the user's own OMDb key is used up for now
 };
@@ -81,7 +81,7 @@ async function fromApi({ title, year, kind }) {
     return { error: "OFFLINE" };
   }
   const body = await r.json().catch(() => ({}));
-  if (r.status === 429) return { error: "RATE_LIMITED", scope: body.scope === "install" ? "install" : "shared" };
+  if (r.status === 429) return { error: "RATE_LIMITED", scope: body.scope === "install" || body.scope === "ip" ? "install" : "shared" };
   if (!r.ok) return { error: "SERVICE_DOWN" };
   return body;
 }
