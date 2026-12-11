@@ -22,6 +22,9 @@ namespace_id = "1002"
   limit = 60
   period = 60
 
-# Optional: lock the API to the published extension once its ID is known.
-# [vars]
-# ALLOWED_ORIGINS = "chrome-extension://<your-extension-id>"
+# Only these extensions may call the API from a browser: the Chrome Web
+# Store build, and the unpacked copy loaded from ~/Documents/repos/flick-ratings
+# (an unpacked extension's ID comes from its folder path). Requests with no
+# Origin (scripts) are still allowed; the rate limits cover those.
+[vars]
+ALLOWED_ORIGINS = "chrome-extension://cbjgpjbppajgkofigihjffhplmnlofmn,chrome-extension://hbpomkkbkaaigdbaiabackiccdodoakl"
