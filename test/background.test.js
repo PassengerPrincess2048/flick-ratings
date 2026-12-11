@@ -47,7 +47,7 @@ function load({ ownKey = null, apiUrl = API, net }) {
     for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   };
   vm.createContext(ctx);
-  const src = fs.readFileSync(path.join(ROOT, "background.js"), "utf8").replace('const API_URL = "";', `const API_URL = ${JSON.stringify(apiUrl)};`);
+  const src = fs.readFileSync(path.join(ROOT, "background.js"), "utf8").replace(/^const API_URL = ".*";$/m, `const API_URL = ${JSON.stringify(apiUrl)};`);
   vm.runInContext(src, ctx, { filename: "background.js" });
 
   const ask = (title, year = null, kind = null) =>

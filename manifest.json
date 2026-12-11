@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Flick Ratings",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "See IMDb, Rotten Tomatoes and Metacritic ratings on Netflix, Prime Video, Disney+, Apple TV and YouTube trailers.",
   "permissions": [
     "storage"
@@ -15,7 +15,8 @@
     "https://www.amazon.co.uk/gp/video/*",
     "https://www.disneyplus.com/*",
     "https://tv.apple.com/*",
-    "https://www.omdbapi.com/*"
+    "https://www.omdbapi.com/*",
+    "https://flick-ratings.flick-ratings.workers.dev/*"
   ],
   "background": {
     "service_worker": "background.js"

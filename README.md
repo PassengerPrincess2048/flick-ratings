@@ -8,7 +8,7 @@ A Chrome extension that shows **IMDb**, **Rotten Tomatoes** and **Metacritic** r
 
 | Site | Where the ratings appear |
 | --- | --- |
-| Netflix | A title's detail view, above the year / maturity line |
+| Netflix | A title's detail view, above the year / maturity line, and the preview card that pops up when you rest on a tile |
 | Prime Video | A title's page, above Prime's IMDb / year line (also `amazon.com`, `.ca`, `.co.uk` `/gp/video`) |
 | Apple TV | A movie or show page (tv.apple.com), at the start of the year / runtime line |
 | Disney+ | A movie or series page *(first pass, see [CONTRIBUTING.md](CONTRIBUTING.md))* |

@@ -8,7 +8,7 @@
 
 // The Cloudflare Worker URL. Not a secret. If you fork this project, deploy
 // your own worker and put its URL here and in manifest.json host_permissions.
-const API_URL = "";
+const API_URL = "https://flick-ratings.flick-ratings.workers.dev";
 
 importScripts("matching.js", "lookup.js");
 const { lookupRatings, omdbFetcher, ttlSeconds } = self.FlickLookup;
