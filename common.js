@@ -152,6 +152,7 @@
         INVALID_KEY: "Your OMDb key isn't working · Check settings",
         SERVICE_DOWN: "Ratings service unavailable · Try again later",
         OFFLINE: "Can't reach the ratings service",
+        RELOAD: "Flick Ratings was updated · Reload this page",
       };
       badge.append(textChip(messages[data.error] || `Ratings unavailable: ${data.error}`, "flick-dim"));
       return badge;
@@ -218,28 +219,77 @@
     return chrome.runtime.sendMessage({ type: "getRatings", ...info });
   }
 
-  // Runs `fn` (debounced) whenever the page's DOM changes.
-  function watch(fn, delay = 300) {
+  // Runs `fn` whenever the page's DOM changes: after `delay` ms of quiet,
+  // but at least every `maxWait` ms, so pages that never go quiet (a playing
+  // preview updating subtitles) still get checked. Returns a function that
+  // schedules a run; `.stop()` on it disconnects.
+  function watch(fn, delay = 300, maxWait = 1000) {
     let timer = null;
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = setTimeout(fn, delay);
+    let firstAt = 0;
+    const run = () => {
+      timer = null;
+      firstAt = 0;
+      fn();
     };
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    const schedule = () => {
+      const now = Date.now();
+      if (!firstAt) firstAt = now;
+      clearTimeout(timer);
+      timer = setTimeout(run, Math.max(0, Math.min(delay, firstAt + maxWait - now)));
+    };
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true });
     schedule();
+    schedule.stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
     return schedule;
   }
+
+  // False once the extension has been reloaded or updated while this tab
+  // stayed open: this copy of the script can no longer reach it.
+  function extensionAlive() {
+    try {
+      return !!chrome.runtime?.id;
+    } catch {
+      return false;
+    }
+  }
+
+  const RETRY_AFTER_MS = 5000;
 
   // Wires up a site. `detect()` looks at the current page and returns
   //   { info: { title, year, kind }, insert: (badgeEl) => void }
   // or null when no title is showing. This handles everything else: the
-  // loading state, skipping repeat lookups, and dropping stale results when
-  // the user moves to another title mid-lookup (all these sites are
-  // single-page apps that swap content without reloading).
+  // loading state, skipping repeat lookups, dropping stale results when the
+  // user moves to another title mid-lookup (all these sites are single-page
+  // apps that swap content without reloading), and waiting a little before
+  // retrying a lookup that failed.
   function runSite(site, detect) {
     let pending = null;
+    let stopped = false;
+    const failedAt = new Map();
+    let schedule = null;
+
+    // The extension was reloaded under this tab. Say so once and stop,
+    // rather than retrying a lookup that can never work.
+    function stopForReload() {
+      stopped = true;
+      schedule?.stop();
+      const ctx = detect();
+      removeBadges();
+      if (ctx) ctx.insert(buildBadge(ctx.info, { error: "RELOAD" }, site));
+    }
+
+    function failed(title) {
+      failedAt.set(title, Date.now());
+      setTimeout(() => schedule?.(), RETRY_AFTER_MS);
+    }
 
     async function update() {
+      if (stopped) return;
+      if (!extensionAlive()) return stopForReload();
       const ctx = detect();
       if (!ctx) {
         removeBadges();
@@ -247,24 +297,28 @@
       }
       const { info } = ctx;
       if (findBadge()?.dataset.title === info.title || pending === info.title) return;
+      if (Date.now() - (failedAt.get(info.title) || 0) < RETRY_AFTER_MS) return;
 
       pending = info.title;
       removeBadges();
       ctx.insert(buildLoadingBadge(info, site));
+      let data;
       try {
-        const data = await getRatings(info);
-        const now = detect();
-        if (now?.info.title !== info.title) return; // user moved on
-        removeBadges();
-        if (data) now.insert(buildBadge(info, data, site));
+        data = await getRatings(info);
       } catch {
-        removeBadges(); // e.g. extension reloaded; retried on next page change
-      } finally {
-        pending = null;
+        data = null;
       }
+      pending = null;
+      if (!extensionAlive()) return stopForReload();
+      const now = detect();
+      if (now?.info.title !== info.title) return; // user moved on
+      removeBadges();
+      if (data) now.insert(buildBadge(info, data, site));
+      else failed(info.title);
     }
 
-    return watch(update);
+    schedule = watch(update);
+    return schedule;
   }
 
   // Strips invisible direction/joiner characters some sites put in titles.

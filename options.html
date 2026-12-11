@@ -4,37 +4,147 @@
     <meta charset="utf-8" />
     <title>Flick Ratings settings</title>
     <style>
-      body { font: 14px system-ui, sans-serif; margin: 16px; min-width: 360px; color: #222; }
-      h1 { font-size: 16px; margin: 0 0 8px; }
-      p { color: #555; margin: 0 0 12px; }
-      label { display: block; font-weight: 600; margin-bottom: 4px; }
-      input { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
-      .row { display: flex; gap: 8px; margin-top: 10px; }
-      button { padding: 6px 12px; font: inherit; cursor: pointer; }
-      #status { margin-top: 10px; min-height: 1.2em; }
+      :root {
+        --text: #1f1f24;
+        --muted: #62626b;
+        --line: #dcdce3;
+        --accent: #6b4de6;
+        --accent-soft: #f3f0ff;
+      }
+      body {
+        font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--text);
+        margin: 18px;
+        min-width: 340px;
+        max-width: 480px;
+      }
+      header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      header img { width: 28px; height: 28px; }
+      h1 { font-size: 17px; margin: 0; }
+      h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+
+      .choice {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        margin-bottom: 8px;
+        cursor: pointer;
+      }
+      .choice[hidden] { display: none; }
+      .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+      .choice input { margin: 3px 0 0; accent-color: var(--accent); }
+      .choice strong { display: block; font-weight: 600; }
+      .choice span { color: var(--muted); font-size: 13px; }
+      .tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 600;
+        vertical-align: 1px;
+      }
+
+      #own-panel { margin: 4px 0 8px 38px; }
+      #own-panel p { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+      .key-row { display: flex; gap: 8px; }
+      #key {
+        flex: 1;
+        min-width: 0;
+        padding: 7px 9px;
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+      }
+      #key:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 7px;
+        padding: 7px 14px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      button:disabled { opacity: 0.6; cursor: default; }
+      a { color: var(--accent); }
+
+      #status { min-height: 1.4em; margin: 6px 0 0; font-size: 13px; }
       .ok { color: #1a7f37; }
       .err { color: #cf222e; }
+
+      footer {
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .link-button {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--accent);
+        font-weight: 400;
+        font-size: 12px;
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>
-    <h1>Flick Ratings</h1>
-    <p id="intro">
-      Ratings come from OMDb through the Flick Ratings service, so it works
-      without setup. The service has a daily limit shared by everyone using it.
-    </p>
-    <p>
-      To skip that limit, get your own free key at
-      <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a>
-      (activate it from the email they send) and paste it below.
-    </p>
-    <label for="key">Your OMDb API key (optional)</label>
-    <input id="key" type="text" autocomplete="off" spellcheck="false" />
-    <div class="row">
-      <button id="save">Save &amp; test</button>
-      <button id="remove">Use shared service</button>
-      <button id="clear">Clear cached ratings</button>
+    <header>
+      <img src="icons/icon48.png" alt="" />
+      <h1>Flick Ratings</h1>
+    </header>
+
+    <h2>Where ratings come from</h2>
+
+    <label class="choice" id="shared-choice">
+      <input type="radio" name="source" value="shared" checked />
+      <div>
+        <strong>Flick Ratings service<em class="tag">Recommended</em></strong>
+        <span>Works with no setup. Lookups share a daily limit with everyone using the extension.</span>
+      </div>
+    </label>
+
+    <label class="choice">
+      <input type="radio" name="source" value="own" />
+      <div>
+        <strong>My own OMDb key</strong>
+        <span>Your own daily limit, for heavy use.</span>
+      </div>
+    </label>
+
+    <div id="own-panel" hidden>
+      <p>
+        Get a free key at
+        <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a>,
+        activate it from the email they send, then paste it here.
+      </p>
+      <div class="key-row">
+        <input id="key" type="text" placeholder="OMDb API key" autocomplete="off" spellcheck="false" />
+        <button id="save">Save &amp; test</button>
+      </div>
     </div>
-    <div id="status"></div>
+
+    <p id="status" role="status"></p>
+
+    <footer>
+      <span>Ratings data from OMDb.</span>
+      <button class="link-button" id="clear">Clear cached ratings</button>
+    </footer>
+
     <script src="options.js"></script>
   </body>
 </html>

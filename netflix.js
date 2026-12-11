@@ -45,6 +45,7 @@
   const HOVER_CARD = ".previewModal--container.mini-modal";
   const HOVER_TITLE = ["img.previewModal--boxart[alt]", ".previewModal--player-titleTreatment-logo[alt]"];
   const HOVER_META = ['[data-uia="videoMetadata--container"]', ".videoMetadata--container"];
+  const HOVER_CONTROLS = '[data-uia="mini-modal-controls"]';
 
   function isTitleView() {
     const { pathname, search } = location;
@@ -78,20 +79,21 @@
 
   function hoverCard() {
     const card = document.querySelector(HOVER_CARD);
-    const title = (first(card || document, HOVER_TITLE)?.getAttribute("alt") || "").trim();
+    const title = (card && first(card, HOVER_TITLE)?.getAttribute("alt") || "").trim();
     if (!card || !title) return null;
-    // Titles you've started show episode progress ("S6:E20 …") instead of
-    // the metadata line; then use the card's info area.
+    // The badge goes right under the play / like buttons. Below them is
+    // either the metadata line ("Show · TV-14 · 8 Episodes") or, for titles
+    // you've started, the episode and progress bar.
+    const controls = card.querySelector(HOVER_CONTROLS);
     const meta = first(card, HOVER_META);
-    const infoArea = card.querySelector(".previewModal--info");
-    if (!meta && !infoArea) return null;
-    const text = (meta || infoArea).textContent;
+    if (!controls && !meta) return null;
+    const details = card.querySelector(".previewModal--metadatAndControls-container") || card;
     return {
-      info: { title, year: findYear(meta?.textContent), kind: kindFrom(text) },
+      info: { title, year: findYear(meta?.textContent), kind: kindFrom(details.textContent) },
       insert: (badge) => {
         badge.classList.add("flick-compact");
-        if (meta) meta.before(badge);
-        else infoArea.prepend(badge);
+        if (controls) controls.after(badge);
+        else meta.before(badge);
       },
     };
   }
