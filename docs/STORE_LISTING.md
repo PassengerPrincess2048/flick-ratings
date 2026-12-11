@@ -36,11 +36,13 @@ Copy-paste text for the Chrome Web Store developer dashboard.
 >
 > Works out of the box. No account, no tracking, no ads. Open source: https://github.com/PassengerPrincess2048/flick-ratings
 >
-> Ratings data from the OMDb API. Not affiliated with or endorsed by IMDb, Rotten Tomatoes, Metacritic, Netflix, Amazon, Disney, Apple or YouTube.
+> Ratings data from the OMDb API. Flick Ratings is an independent project and isn't affiliated with the sites above.
+
+(Don't list brand names in a disclaimer: the first submission was rejected for "keyword spam" over a line naming eight companies.)
 
 **Icon:** `icons/icon128.png`
 
-**Screenshots:** 1280×800 (or 640×400), 1 to 5. Take them on real pages (e.g. a Netflix detail view, a Prime Video page, a YouTube trailer). Chrome's DevTools device toolbar can set the window to exactly 1280×800.
+**Screenshots:** 1280×800 (or 640×400), 1 to 5. Ready-made ones are in `store-screenshots/` (Netflix detail view, Netflix hover card, YouTube trailer), with personal details hidden.
 
 ## Privacy practices tab
 
