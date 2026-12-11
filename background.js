@@ -89,9 +89,9 @@ async function fromApi({ title, year, kind }) {
 async function getRatings(title, year, kind) {
   if (!title) return { error: "No title" };
 
-  // "r2:" — bumped from "r:" so results cached before the partial-ratings
-  // change are fetched again.
-  const cacheKey = `r2:${title.toLowerCase()}|${year || ""}|${kind || ""}`;
+  // The number is bumped when matching changes, so older (possibly wrong)
+  // results are fetched again. r3: main-title fallback ("Glass Onion").
+  const cacheKey = `r3:${title.toLowerCase()}|${year || ""}|${kind || ""}`;
   const cached = (await chrome.storage.local.get(cacheKey))[cacheKey];
   if (cached && Date.now() - cached.at < ttlSeconds(cached.data) * 1000) {
     return cached.data;

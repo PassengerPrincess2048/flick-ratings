@@ -153,6 +153,35 @@ await check("OMDb returns a different film for t= → falls back to fuzzy search
   assert.strictEqual(r.body.imdbId, "tt2");
 });
 
+await check("unrated full-title match → tries the main title (Glass Onion)", async () => {
+  const { env } = makeEnv({
+    omdb: (p) => {
+      const t = p.get("t");
+      if (t === "Glass Onion: A Knives Out Mystery")
+        return { Response: "True", Title: "Glass Onion: A Knives Out Mystery (2022)", Year: "2022", imdbID: "tt24734444", imdbRating: "N/A", Ratings: [{ Source: "Rotten Tomatoes", Value: "91%" }] };
+      if (t === "Glass Onion")
+        return { Response: "True", Title: "Glass Onion", Year: "2022", imdbID: "tt11564570", imdbRating: "7.1", Ratings: [{ Source: "Metacritic", Value: "81/100" }] };
+      return { Response: "False", Error: "Movie not found!" };
+    },
+  });
+  const r = await call(env, "title=Glass%20Onion%3A%20A%20Knives%20Out%20Mystery&year=2022");
+  assert.strictEqual(r.body.imdbId, "tt11564570");
+  assert.strictEqual(r.body.imdb, "7.1");
+});
+
+await check("main title from another year is not used", async () => {
+  const { env } = makeEnv({
+    omdb: (p) => {
+      const t = p.get("t");
+      if (t === "Dorothy: The Return") return { Response: "True", Title: "Dorothy: The Return", Year: "2026", imdbID: "tt1", imdbRating: "N/A", Ratings: [] };
+      if (t === "Dorothy") return { Response: "True", Title: "Dorothy", Year: "2008", imdbID: "tt2", imdbRating: "6.0", Ratings: [] };
+      return { Response: "False", Error: "Movie not found!" };
+    },
+  });
+  const r = await call(env, "title=Dorothy%3A%20The%20Return&year=2026");
+  assert.strictEqual(r.body.imdbId, "tt1");
+});
+
 await check("nothing close → notFound (not a wrong film)", async () => {
   const { env } = makeEnv({
     omdb: (p) =>

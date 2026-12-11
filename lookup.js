@@ -33,9 +33,36 @@
     };
   }
 
+  // "Glass Onion: A Knives Out Mystery" → "Glass Onion". Null when there's
+  // no subtitle, or when the main part is a single word ("Mission: …"),
+  // which is too vague to look up without a year.
+  function mainTitle(title, year) {
+    const m = (title || "").match(/^(.+?)\s*(?::|\s[-–—]\s)\s*\S/);
+    if (!m) return null;
+    const main = m[1].trim();
+    if (!year && main.split(/\s+/).length < 2) return null;
+    return main;
+  }
+
+  // Netflix and others often use a film's full title while OMDb files it
+  // under the short one, and OMDb can have an unrated duplicate entry under
+  // the full title. So when the match has no IMDb rating (or nothing was
+  // found), also try the main title, and use it if it's rated and the year
+  // fits.
+  async function lookupRatings(query, omdbGet) {
+    const first = await lookupOnce(query, omdbGet);
+    if (first.error || first.imdb) return first;
+    const main = mainTitle(query.title, query.year);
+    if (!main) return first;
+    const alt = await lookupOnce({ ...query, title: main }, omdbGet);
+    if (alt.error) return first.notFound ? alt : first;
+    const yearFits = !query.year || (yearDistance(query.year, alt.year) ?? 0) <= 1;
+    return alt.imdb && yearFits ? alt : first;
+  }
+
   // Try the most specific query first, then loosen it. Netflix shows the
   // latest season's year for series, which often isn't OMDb's start year.
-  async function lookupRatings({ title, year, kind }, omdbGet) {
+  async function lookupOnce({ title, year, kind }, omdbGet) {
     const query = { title, year, kind };
 
     // OMDb's exact-title lookup (t=) sometimes answers with a different
@@ -102,7 +129,7 @@
     return data && data.imdb && data.rt && data.metacritic ? HIT_TTL_S : MISS_TTL_S;
   }
 
-  const FlickLookup = { lookupRatings, omdbFetcher, ttlSeconds, fatalError };
+  const FlickLookup = { lookupRatings, omdbFetcher, ttlSeconds, fatalError, mainTitle };
   if (typeof module !== "undefined") module.exports = FlickLookup;
   else root.FlickLookup = FlickLookup;
 })(typeof self !== "undefined" ? self : globalThis);

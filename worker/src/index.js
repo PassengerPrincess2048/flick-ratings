@@ -40,7 +40,8 @@ function readQuery(url) {
 }
 
 function cacheKey({ title, year, kind }) {
-  const u = new URL(`${CACHE_ORIGIN}/ratings`);
+  // Versioned so a matching change doesn't serve old cached results.
+  const u = new URL(`${CACHE_ORIGIN}/v2/ratings`);
   u.searchParams.set("t", title.toLowerCase());
   u.searchParams.set("y", year || "");
   u.searchParams.set("k", kind || "");

@@ -55,5 +55,15 @@ check("series running years count as a match", () =>
   ));
 check("nothing close → null", () => assert.strictEqual(pickBest({ title: "Clashing Through the Snow" }, results), null));
 
+const { mainTitle } = require("../lookup.js");
+check("main title: subtitle after a colon", () => assert.strictEqual(mainTitle("Glass Onion: A Knives Out Mystery", "2022"), "Glass Onion"));
+check("main title: subtitle after a dash", () => assert.strictEqual(mainTitle("Prahaar - The Untold Story", null), null));
+check("main title: dash with two-word main", () => assert.strictEqual(mainTitle("Glass Onion - A Knives Out Mystery", null), "Glass Onion"));
+check("main title: one word needs a year", () => {
+  assert.strictEqual(mainTitle("Mission: Impossible", null), null);
+  assert.strictEqual(mainTitle("Mission: Impossible", "1996"), "Mission");
+});
+check("main title: none without a subtitle", () => assert.strictEqual(mainTitle("Spider-Man", "2002"), null));
+
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);
