@@ -4,7 +4,9 @@ Copy-paste text for the Chrome Web Store developer dashboard.
 
 ## Store listing tab
 
-**Name:** Flick Ratings
+**Name:** Flick Ratings: Movie & TV Ratings While You Browse
+
+("Flick Ratings" is the brand; the generic words help search. Trademarked names like IMDb and Netflix stay out of the name and appear in the summary and description instead.)
 
 **Summary** (max 132 characters):
 > IMDb, Rotten Tomatoes and Metacritic ratings on Netflix, Prime Video, Disney+, Apple TV and YouTube trailers.

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Flick Ratings",
+  "name": "Flick Ratings: Movie & TV Ratings While You Browse",
   "version": "0.4.0",
   "description": "See IMDb, Rotten Tomatoes and Metacritic ratings on Netflix, Prime Video, Disney+, Apple TV and YouTube trailers.",
   "permissions": [
@@ -96,7 +96,7 @@
     "open_in_tab": false
   },
   "action": {
-    "default_title": "Flick Ratings",
+    "default_title": "Flick Ratings settings",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png"
@@ -106,5 +106,6 @@
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  }
+  },
+  "short_name": "Flick Ratings"
 }
